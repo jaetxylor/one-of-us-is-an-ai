@@ -4,7 +4,7 @@ const packs={
  office:['Office Edition','Pantry politics, calendar invites and printers with demands.']
 };
 const storage='robot-pack-restore-v1';
-function buyerCode(){
+export function buyerCode(){
  const saved=localStorage.getItem(storage);
  if(saved && /^[a-f0-9]{64}$/.test(saved))return saved;
  const bytes=crypto.getRandomValues(new Uint8Array(32));
@@ -12,10 +12,22 @@ function buyerCode(){
  localStorage.setItem(storage,code);
  return code;
 }
+export async function libraryRequest(db,action='list',wallet=buyerCode()){
+ const {data:{session}}=await db.auth.getSession();
+ const result=await fetch('/api/packs',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,wallet})});
+ if(!result.ok){const error=new Error(result.status===404?'No guest purchases found for this code.':'Could not load purchases. Try again.');error.status=result.status;throw error}
+ return result.json();
+}
 export async function openPacks(db,room){
  if(document.querySelector('#pack-shop'))return;
+ const {data:{session:active}}=await db.auth.getSession();
+ const signedIn=Boolean(active?.user.email_confirmed_at&&active.user.email);
  const dialog=document.createElement('dialog');dialog.id='pack-shop';dialog.className='card';
  dialog.innerHTML='<button class="secondary" data-close>Close</button><h2>Prompt packs</h2><p>Stripe sandbox · S$2.99 per pack, once. Each includes six prompts for rooms you host. Use a test card.</p><fieldset data-actions><section data-list>Loading packs…</section><details><summary>Restore purchases on another device</summary><p>Keep your private restore code somewhere safe. Anyone with it can use your packs.</p><button data-copy class="secondary">Copy my restore code</button><label>Restore from a saved code<input data-code type="password" autocomplete="off"></label><button data-restore class="secondary">Restore packs</button></details></fieldset><p role="status" data-message></p>';
+ if(signedIn){
+  dialog.querySelector('details').remove();
+  dialog.querySelector('[data-list]').insertAdjacentHTML('beforebegin','<p class="saved-note">Purchases save to your account.</p>');
+ }
  document.body.append(dialog);dialog.showModal();
  const find=s=>dialog.querySelector(s),message=find('[data-message]');
  dialog.onclose=()=>dialog.remove();find('[data-close]').onclick=()=>dialog.close();
@@ -48,8 +60,8 @@ export async function openPacks(db,room){
    list.append(article);
   }
  }
- find('[data-copy]').onclick=()=>run(async()=>{await navigator.clipboard.writeText(buyerCode());message.textContent='Private restore code copied.'});
- find('[data-restore]').onclick=()=>run(async()=>{
+ if(!signedIn)find('[data-copy]').onclick=()=>run(async()=>{await navigator.clipboard.writeText(buyerCode());message.textContent='Private restore code copied.'});
+ if(!signedIn)find('[data-restore]').onclick=()=>run(async()=>{
   const code=find('[data-code]').value.trim();
   if(!/^[a-f0-9]{64}$/.test(code))throw Error('Enter the full private restore code.');
   const state=await request('list',null,code);
