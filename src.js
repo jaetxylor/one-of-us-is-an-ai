@@ -12,8 +12,20 @@ const url=new URL(location.href);
 let db,state,channel,selection='',draft='',loading,createId,aiBusy=false;
 function home(){
  root.innerHTML='<section class="hero"><div class="faces" aria-hidden="true"><i class="face">•‿•</i><i class="face">¬‿¬</i><i class="face">•_•</i></div><h1>One of us<br>is an <span class="accent">AI.</span></h1><p>One prompt. Everyone writes. An AI slips in its answer. Can your friends spot it?</p></section>'+button('create','Host a room')+'<form class="card"><label for="code">Have a room code?</label><input id="code" maxlength="8" required autocapitalize="characters" autocomplete="off" placeholder="Room code"><button>Join room</button></form>';
+ root.insertAdjacentHTML('beforeend',button('sample','Try a sample round',true));
+ on('sample',sample);
  on('create',()=>enter('create',''));
  root.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await enter('join',document.querySelector('#code').value.trim().toUpperCase())}catch(e){error.textContent=e.message}};
+}
+function sample(){
+ const answers=['Borrowed the forklift to parallel park my sandwich.','Told the self-checkout it was adopted.','Gave the mannequins a lunch break.'];
+ const machine=2;
+ root.innerHTML='<p class="eyebrow">Sample round · Prewritten answers</p><h2>What got you fired from the supermarket?</h2><p>Pick the answer playing the AI. All three were written in advance for this demo.</p>'+answers.map((text,i)=>button('demo'+i,text,true)).join('')+'<p id="demo-result" role="status"></p>'+button('back','Back to home',true);
+ for(const [i,answer] of answers.entries()) on('demo'+i,()=>{
+   document.querySelector('#demo-result').textContent=(i===machine?'You caught it! ':'The AI got away. ')+'The sample AI answer was “'+answers[machine]+'”';
+   answers.forEach((_,j)=>{document.querySelector('#demo'+j).onclick=null;document.querySelector('#demo'+j).hidden=true});
+ });
+ on('back',home);
 }
 async function enter(action,code){
  if(loading)return;loading=true;
