@@ -17,12 +17,22 @@ function home(){
  on('create',()=>enter('create',''));
  root.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await enter('join',document.querySelector('#code').value.trim().toUpperCase())}catch(e){error.textContent=e.message}};
 }
+const disguises={Otter:'🦦',Toaster:'🍞',Gecko:'🦎',Waffle:'🧇',Penguin:'🐧',Mango:'🥭'};
+function robotVictory(seed,players){
+ const number=parseInt(seed.slice(0,8),16);
+ const masked=number%2===1 && players.length>0;
+ const alias=players[Math.floor(number/2)%players.length]||'';
+ const mask=disguises[alias.split(' ')[1]]||'🥸';
+ const label=masked?'The robot wears a '+alias+' mask and gives the room a thumbs up.':'The robot smirks and raises its pint for a sip.';
+ return '<figure class="victory '+(masked?'masked':'sip')+'" role="img" aria-label="'+escape(label)+'"><div class="bot-scene" aria-hidden="true"><div class="bot-body"></div><div class="bot-head"><i class="antenna"></i><span class="visor"><i></i><i></i></span><i class="smirk"></i>'+(masked?'<span class="disguise">'+mask+'</span>':'')+'</div><div class="bot-hand">'+(masked?'👍':'🍺')+'</div></div><figcaption aria-hidden="true">'+(masked?'Disguised as '+escape(alias):'“Cheers, humans.”')+'</figcaption></figure>';
+}
 function sample(){
  const answers=['Borrowed the forklift to parallel park my sandwich.','Told the self-checkout it was adopted.','Gave the mannequins a lunch break.'];
  const machine=2;
  root.innerHTML='<p class="eyebrow">Sample round · Prewritten answers</p><h2>What got you fired from the supermarket?</h2><p>Pick the answer playing the AI. All three were written in advance for this demo.</p>'+answers.map((text,i)=>button('demo'+i,text,true)).join('')+'<p id="demo-result" role="status"></p>'+button('back','Back to home',true);
  for(const [i,answer] of answers.entries()) on('demo'+i,()=>{
    document.querySelector('#demo-result').textContent=(i===machine?'You caught it! ':'The AI got away. ')+'The sample AI answer was “'+answers[machine]+'”';
+   if(i!==machine) document.querySelector('#demo-result').insertAdjacentHTML('afterend',robotVictory(i===0?'00000000':'00000001',['Disco Otter 1']));
    answers.forEach((_,j)=>{document.querySelector('#demo'+j).onclick=null;document.querySelector('#demo'+j).hidden=true});
  });
  on('back',home);
@@ -77,7 +87,7 @@ function render(){
  const revealed=phase==='reveal';
  const ai=s.options.find(x=>x.ai);
  const caught=revealed&&ai.votes>Math.max(...s.options.filter(x=>!x.ai).map(x=>x.votes));
- root.innerHTML=meta+'<p class="eyebrow">'+(revealed?'The reveal':'Private ballot')+'</p><h2>'+(revealed?(caught?'You caught the AI!':'The AI got away.'):'Which answer is AI?')+'</h2><p>'+escape(s.prompt)+'</p>'+s.options.map((o,i)=>'<button class="answer" id="opt'+i+'" aria-pressed="'+(o.id===selection)+'" '+(revealed||s.voted?'disabled':'')+'><strong>'+String.fromCharCode(65+i)+(revealed?' · '+(o.ai?'AI':'Human')+' · '+o.votes+' vote'+(o.votes===1?'':'s'):'')+'</strong>'+escape(o.body)+'</button>').join('')+(revealed?'<p>The humans win when the AI gets the most votes outright. A tie lets it escape.</p><a href="/">Back to home</a>': '<p>'+s.ballots+' of '+s.players.length+' votes locked in.</p>'+(s.voted?'<p>Your vote is private until the reveal.</p>':button('vote','Lock in my vote'))+(s.host?button('reveal','Reveal',true):''));
+ root.innerHTML=meta+'<p class="eyebrow">'+(revealed?'The reveal':'Private ballot')+'</p><h2>'+(revealed?(caught?'You caught the AI!':'The AI got away.'):'Which answer is AI?')+'</h2>'+(revealed&&!caught?robotVictory(s.id,s.players):'')+'<p>'+escape(s.prompt)+'</p>'+s.options.map((o,i)=>'<button class="answer" id="opt'+i+'" aria-pressed="'+(o.id===selection)+'" '+(revealed||s.voted?'disabled':'')+'><strong>'+String.fromCharCode(65+i)+(revealed?' · '+(o.ai?'AI':'Human')+' · '+o.votes+' vote'+(o.votes===1?'':'s'):'')+'</strong>'+escape(o.body)+'</button>').join('')+(revealed?'<p>The humans win when the AI gets the most votes outright. A tie lets it escape.</p><a href="/">Back to home</a>': '<p>'+s.ballots+' of '+s.players.length+' votes locked in.</p>'+(s.voted?'<p>Your vote is private until the reveal.</p>':button('vote','Lock in my vote'))+(s.host?button('reveal','Reveal',true):''));
  if(!revealed){s.options.forEach((o,i)=>on('opt'+i,()=>{selection=o.id;render()}));on('vote',()=>act('vote',selection));if(!s.voted)document.querySelector('#vote').disabled=!selection;
  if(s.host){document.querySelector('#reveal').disabled=s.ballots!==s.players.length;on('reveal',()=>act('reveal'))}}
 }
