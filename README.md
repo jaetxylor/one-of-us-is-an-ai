@@ -16,3 +16,9 @@ A Vercel server function authenticates the host, claims a time-limited database 
 2. Install dependencies with `npm ci`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the project URL and publishable key. Set `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` only in the server environment. Local values belong in the git-ignored `.env.local`.
 3. Use Vercel's Vite preset to deploy the web app and the included `api/generate.js` function. For local development with server functions, use `vercel dev`.
 4. Run `npm test` for the database integration test and `npm run build` for the web build.
+
+## Prompt packs (Stripe sandbox)
+
+Open **Prompt packs** in a lobby. Singapore, Coder and Office Edition each contain six prompts. A one-time S$2.99 sandbox purchase unlocks a pack for future rooms. The host selects a pack for the entire room. Classic stays free. A private restore code under the pack list carries the buyer’s library to another browser. Save it before clearing site data.
+
+Run `supabase/migrations/002_packs.sql` after the base migration. Configure a dedicated sandbox `STRIPE_GAME_TEST_KEY` in the server environment. The server verifies the Stripe Checkout Session’s payment status, currency, amount, pack and buyer reference before granting access. Opening the shop reconciles pending purchases even if the buyer closed Checkout before redirect. The route rejects live keys.
