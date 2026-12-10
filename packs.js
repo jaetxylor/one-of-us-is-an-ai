@@ -15,14 +15,14 @@ function buyerCode(){
 export async function openPacks(db,room){
  if(document.querySelector('#pack-shop'))return;
  const dialog=document.createElement('dialog');dialog.id='pack-shop';dialog.className='card';
- dialog.innerHTML='<button class="secondary" data-close>Close</button><h2>Prompt packs</h2><p>Stripe sandbox · S$2.99 per pack, once. Each includes six prompts for rooms you host. Use a test card.</p><section data-list>Loading packs…</section><details><summary>Restore purchases on another device</summary><p>Keep your private restore code somewhere safe. Anyone with it can use your packs.</p><button data-copy class="secondary">Copy my restore code</button><label>Restore from a saved code<input data-code type="password" autocomplete="off"></label><button data-restore class="secondary">Restore packs</button></details><p role="status" data-message></p>';
+ dialog.innerHTML='<button class="secondary" data-close>Close</button><h2>Prompt packs</h2><p>Stripe sandbox · S$2.99 per pack, once. Each includes six prompts for rooms you host. Use a test card.</p><fieldset data-actions><section data-list>Loading packs…</section><details><summary>Restore purchases on another device</summary><p>Keep your private restore code somewhere safe. Anyone with it can use your packs.</p><button data-copy class="secondary">Copy my restore code</button><label>Restore from a saved code<input data-code type="password" autocomplete="off"></label><button data-restore class="secondary">Restore packs</button></details></fieldset><p role="status" data-message></p>';
  document.body.append(dialog);dialog.showModal();
  const find=s=>dialog.querySelector(s),message=find('[data-message]');
  dialog.onclose=()=>dialog.remove();find('[data-close]').onclick=()=>dialog.close();
  let busy=false;
  async function run(task){
-  if(busy)return;busy=true;message.textContent='';
-  try{await task()}catch(e){message.textContent=e.message||'Try again.'}finally{busy=false}
+  if(busy)return;busy=true;find('[data-actions]').disabled=true;message.textContent='';
+  try{await task()}catch(e){message.textContent=e.message||'Try again.'}finally{busy=false;find('[data-actions]').disabled=false}
  }
  async function request(action,pack=null,wallet=buyerCode()){
   const {data:{session}}=await db.auth.getSession();
