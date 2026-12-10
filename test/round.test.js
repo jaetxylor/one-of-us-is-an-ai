@@ -13,6 +13,9 @@ test('two guests complete one private round, including repeated actions', async 
  await db.exec(await readFile(new URL('../supabase/migrations/001_round.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/002_packs.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/003_accounts.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/004_catalog.sql',import.meta.url),'utf8'));
+ const counts=(await db.query('select pack,count(distinct prompt)::int as n from game.pack_prompts group by pack')).rows;
+ assert.deepEqual(Object.fromEntries(counts.map(r=>[r.pack,r.n])),{classic:40,coder:25,office:25,singapore:25});
  const prompts=(await db.query("select prompt from game.pack_prompts where pack='coder'")).rows.map(r=>r.prompt);
  const host=randomUUID(),guest=randomUUID(),outside=randomUUID();
  const as=async(user,role='authenticated')=>{
