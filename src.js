@@ -15,10 +15,16 @@ let db,state,channel,selection='',draft='',loading,createId,aiBusy=false;
 function client(){return db??=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY)}
 function accountLabel(user){document.querySelector('#account').textContent=user?.email_confirmed_at?'My account':'Account'}
 on('account',()=>openAccount(client(),Boolean(state),accountLabel));
+document.querySelector('.shop-nav').onclick=event=>{
+ if(!state)return;
+ event.preventDefault();
+ openPacks(client(),{...state,host:state.host&&state.phase==='lobby'}).catch(e=>error.textContent=e.message);
+};
 if(import.meta.env.VITE_SUPABASE_URL)client().auth.getSession().then(({data})=>accountLabel(data.session?.user));
 function home(){
  root.innerHTML='<section class="poster"><div class="hero"><h1>One of us<br>is an <em>AI.</em></h1><p>Everyone writes. One answer is AI. Can your friends spot the impostor?</p></div><div class="poster-art" aria-hidden="true"><i class="orbit"></i><div class="portrait"><div class="bot-body"></div><div class="bot-head"><i class="antenna"></i><span class="visor"><i></i><i></i></span><i class="smirk"></i></div></div></div></section><section class="home-actions">'+button('create','Host a room')+'<form class="join-panel"><label for="code">Join your friends</label><div><input id="code" maxlength="8" required autocapitalize="characters" autocomplete="off" placeholder="Room code"><button>Join room</button></div></form>'+button('sample','Try a sample round',true)+'</section>';
 
+ root.insertAdjacentHTML('beforeend','<a class="shop-entry" href="/?shop=1"><strong>Prompt pack shop ↗</strong><span>Singapore · Coder · Office Edition</span></a>');
  on('sample',sample);
  on('create',()=>enter('create',''));
  root.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await enter('join',document.querySelector('#code').value.trim().toUpperCase())}catch(e){error.textContent=e.message}};
@@ -107,3 +113,5 @@ function render(){
 }
 home();
 if(url.searchParams.has('room'))enter('join',url.searchParams.get('room')).catch(e=>error.textContent=e.message);
+
+if(url.searchParams.has('shop')&&!url.searchParams.has('room'))openPacks(client(),null).catch(e=>error.textContent=e.message);
