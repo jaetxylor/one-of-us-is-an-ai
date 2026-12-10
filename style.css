@@ -22,3 +22,4 @@ input,textarea{color:inherit;background:#211831;border:1px solid #907b95;margin:
 @keyframes mask-on{0%,20%{transform:translate(-53px,21px) rotate(-28deg)}100%{transform:translate(0,0) rotate(3deg)}}
 @keyframes thumb-up{0%,55%{transform:translateY(18px) rotate(24deg);opacity:0}100%{transform:translateY(-9px) rotate(-8deg);opacity:1}}
 @media(prefers-reduced-motion:reduce){.victory *{animation:none!important}}
+#pack-shop{background:#30243d;color:#fff9ef;border-color:#846497;width:min(440px,93vw);max-height:86dvh;margin:auto;overflow:auto}#pack-shop::backdrop{background:#171121cc}#pack-shop [data-close]{width:auto;float:right;margin:0 0 8px 8px;padding:7px 12px}#pack-shop h2{font-size:1.85rem}#pack-shop article{border-top:1px solid #725a7e;padding:10px 0}#pack-shop article h3,#pack-shop article p{margin:0 0 5px}#pack-shop summary{cursor:pointer;padding:12px 0}#pack-shop [role=status]{color:#c9ff75;margin-top:10px}
