@@ -1,3 +1,4 @@
+import {openPacks} from './packs.js';
 import {createClient} from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 
@@ -72,6 +73,9 @@ function render(){
  if(phase==='lobby'){
  root.innerHTML=meta+'<h2>Gather your suspects.</h2><section class="card"><p>Scan to join or enter the room code</p><strong class="code">'+escape(s.code)+'</strong><img id="qr" width="168" height="168" alt="Scan to join this room">'+button('copy','Copy invite link',true)+'</section><h3>In the room · '+s.players.length+'</h3><ul>'+s.players.map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>'+(s.host?button('start','Start round'):'<p>Waiting for the host to start.</p>');
  const qr=document.querySelector('#qr');QRCode.toDataURL(url.href,{width:252,margin:4}).then(src=>qr.src=src);
+ root.insertAdjacentHTML('beforeend',button('packs','Prompt packs',true));
+ on('packs',()=>openPacks(db,state));
+ if(url.searchParams.has('packs')){url.searchParams.delete('packs');history.replaceState(null,'',url);void openPacks(db,state)}
  on('copy',async()=>{await navigator.clipboard.writeText(url.href);document.querySelector('#copy').textContent='Link copied'});
  if(s.host){document.querySelector('#start').disabled=s.players.length<2;on('start',()=>act('start'))}
  return;
