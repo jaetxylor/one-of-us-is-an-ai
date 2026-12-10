@@ -50,7 +50,7 @@ export default async function packs(req,res){
    const current=pending.get(pack);
    if(current?.status==='open')return res.json({url:current.url});
    const target=origin+'/?room='+code;
-   const session=await stripe('',{mode:'payment','payment_method_types[0]':'card',
+   const session=await stripe('',{mode:'payment','allowed_payment_method_types[0]':'card',
     'line_items[0][quantity]':'1','line_items[0][price_data][currency]':'sgd',
     'line_items[0][price_data][unit_amount]':'299','line_items[0][price_data][product_data][name]':catalog[pack]+' prompt pack',
     'metadata[wallet]':wallet_hash,'metadata[pack]':pack,success_url:target+'&packs=1',cancel_url:target+'&packs=1'},
