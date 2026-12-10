@@ -22,3 +22,9 @@ A Vercel server function authenticates the host, claims a time-limited database 
 Open **Prompt packs** in a lobby. Singapore, Coder and Office Edition each contain six prompts. A one-time S$2.99 sandbox purchase unlocks a pack for future rooms. The host selects a pack for the entire room. Classic stays free. A private restore code under the pack list carries the buyer’s library to another browser. Save it before clearing site data.
 
 Run `supabase/migrations/002_packs.sql` after the base migration. Configure a dedicated sandbox `STRIPE_GAME_TEST_KEY` in the server environment. The server verifies the Stripe Checkout Session’s payment status, currency, amount, pack and buyer reference before granting access. Opening the shop reconciles pending purchases even if the buyer closed Checkout before redirect. The route rejects live keys.
+
+## Optional player accounts
+
+The Account button creates a username/password login on Supabase Auth. A guest can register inside a room and keep the same player ID. Accounts use internal username identifiers and do not collect email. Store the password in a password manager. Email reset is unavailable.
+
+Purchases made while signed in follow the account across devices. Registration and sign-in also check this browser for guest purchases. A saved guest restore code can be imported from My account. Run `supabase/migrations/003_accounts.sql` after the pack migration.
