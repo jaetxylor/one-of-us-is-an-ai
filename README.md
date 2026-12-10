@@ -19,7 +19,7 @@ A Vercel server function authenticates the host, claims a time-limited database 
 
 ## Prompt packs (Stripe sandbox)
 
-Open **Prompt packs** in a lobby. Singapore, Coder and Office Edition each contain six prompts. A one-time S$2.99 sandbox purchase unlocks a pack for future rooms. The host selects a pack for the entire room. Classic stays free. A private restore code under the pack list carries the buyer’s library to another browser. Save it before clearing site data.
+Open **Shop** on the home screen or **Prompt packs** in a lobby. Singapore, Coder and Office Edition each contain 25 prompts. A one-time S$2.99 sandbox purchase unlocks a pack for future rooms. The host selects a pack for the entire room. Classic includes 40 free prompts, bringing the playable catalog to 115. Apply migrations in order through `004_catalog.sql`. A private restore code under the pack list carries the buyer’s library to another browser. Save it before clearing site data.
 
 Run `supabase/migrations/002_packs.sql` after the base migration. Configure a dedicated sandbox `STRIPE_GAME_TEST_KEY` in the server environment. The server verifies the Stripe Checkout Session’s payment status, currency, amount, pack and buyer reference before granting access. Opening the shop reconciles pending purchases even if the buyer closed Checkout before redirect. The route rejects live keys.
 
