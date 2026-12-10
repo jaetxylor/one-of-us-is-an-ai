@@ -1,1 +1,18 @@
-# one-of-us-is-an-ai
+# One of Us Is an AI
+
+A phone-first party game for Supabase Builder Day. Host a room, share its QR code or link, and invite 1–19 friends. Everyone answers the same silly prompt. One OpenAI-generated answer joins the pile. Debate out loud and lock in a private vote. When everyone has voted, the host reveals the tally. The humans win if the AI answer has the most votes outright. Ties go to the AI.
+
+[Play the game](https://one-of-us-is-an-ai.vercel.app)
+
+## How it works
+
+Supabase anonymous Auth identifies each browser session. Postgres stores room membership, aliases, answers and votes. Only a room revision counter is published over Supabase Realtime. Each revision triggers a membership-checked snapshot. Before reveal, the snapshot omits vote totals, authors and AI identity. Random answer UUIDs determine a stable shuffled order for everyone.
+
+A Vercel server function authenticates the host, claims a time-limited database lease, calls the OpenAI Responses API and commits the answer. A unique constraint permits exactly one stored AI answer per room, including after retries. If the provider responds and the server crashes before saving, a retry can incur another generation.
+
+## Run your own copy
+
+1. Create a dedicated Supabase project, enable anonymous sign-ins, and run the SQL in `supabase/migrations/001_round.sql` once.
+2. Install dependencies with `npm ci`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the project URL and publishable key. Set `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` only in the server environment. Local values belong in the git-ignored `.env.local`.
+3. Use Vercel's Vite preset to deploy the web app and the included `api/generate.js` function. For local development with server functions, use `vercel dev`.
+4. Run `npm test` for the database integration test and `npm run build` for the web build.
