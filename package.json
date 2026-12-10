@@ -1,0 +1,21 @@
+{
+  "name": "one-of-us-is-an-ai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/round.test.js",
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@supabase/supabase-js": "2.120.0",
+    "qrcode": "1.5.4",
+    "vite": "8.4.2"
+  }
+}
