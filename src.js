@@ -1,3 +1,4 @@
+import {openAccount} from './account.js';
 import {openPacks} from './packs.js';
 import {createClient} from '@supabase/supabase-js';
 import QRCode from 'qrcode';
@@ -11,9 +12,13 @@ const on=(id,fn)=>document.getElementById(id)?.addEventListener('click',async ev
 });
 const url=new URL(location.href);
 let db,state,channel,selection='',draft='',loading,createId,aiBusy=false;
+function client(){return db??=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY)}
+function accountLabel(user){document.querySelector('#account').textContent=user?.email_confirmed_at?'My account':'Account'}
+on('account',()=>openAccount(client(),Boolean(state),accountLabel));
+if(import.meta.env.VITE_SUPABASE_URL)client().auth.getSession().then(({data})=>accountLabel(data.session?.user));
 function home(){
- root.innerHTML='<section class="hero"><div class="faces" aria-hidden="true"><i class="face">•‿•</i><i class="face">¬‿¬</i><i class="face">•_•</i></div><h1>One of us<br>is an <span class="accent">AI.</span></h1><p>One prompt. Everyone writes. An AI slips in its answer. Can your friends spot it?</p></section>'+button('create','Host a room')+'<form class="card"><label for="code">Have a room code?</label><input id="code" maxlength="8" required autocapitalize="characters" autocomplete="off" placeholder="Room code"><button>Join room</button></form>';
- root.insertAdjacentHTML('beforeend',button('sample','Try a sample round',true));
+ root.innerHTML='<section class="poster"><div class="hero"><h1>One of us<br>is an <em>AI.</em></h1><p>Everyone writes. One answer is AI. Can your friends spot the impostor?</p></div><div class="poster-art" aria-hidden="true"><i class="orbit"></i><div class="portrait"><div class="bot-body"></div><div class="bot-head"><i class="antenna"></i><span class="visor"><i></i><i></i></span><i class="smirk"></i></div></div></div></section><section class="home-actions">'+button('create','Host a room')+'<form class="join-panel"><label for="code">Join your friends</label><div><input id="code" maxlength="8" required autocapitalize="characters" autocomplete="off" placeholder="Room code"><button>Join room</button></div></form>'+button('sample','Try a sample round',true)+'</section>';
+
  on('sample',sample);
  on('create',()=>enter('create',''));
  root.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await enter('join',document.querySelector('#code').value.trim().toUpperCase())}catch(e){error.textContent=e.message}};
@@ -27,13 +32,17 @@ function robotVictory(seed,players){
  const label=masked?'The robot wears a '+alias+' mask and gives the room a thumbs up.':'The robot smirks and raises its pint for a sip.';
  return '<figure class="victory '+(masked?'masked':'sip')+'" role="img" aria-label="'+escape(label)+'"><div class="bot-scene" aria-hidden="true"><div class="bot-body"></div><div class="bot-head"><i class="antenna"></i><span class="visor"><i></i><i></i></span><i class="smirk"></i>'+(masked?'<span class="disguise">'+mask+'</span>':'')+'</div><div class="bot-hand">'+(masked?'👍':'🍺')+'</div></div><figcaption aria-hidden="true">'+(masked?'Disguised as '+escape(alias):'“Cheers, humans.”')+'</figcaption></figure>';
 }
+function splash(personal){
+ const caption=personal?'You spotted the AI. Drinks are on the bot.':'The room caught the AI. Splash!';
+ return '<figure class="victory splash" role="img" aria-label="Beer splashes over the surprised robot. '+caption+'"><div class="bot-scene" aria-hidden="true"><div class="bot-body"></div><div class="bot-head"><i class="antenna"></i><span class="visor"><i></i><i></i></span><i class="gasp"></i><i class="foam"></i></div><span class="thrown-pint">🍺</span><i class="beer-arc"></i><i class="droplets"></i></div><figcaption>'+caption+'</figcaption></figure>';
+}
 function sample(){
  const answers=['Borrowed the forklift to parallel park my sandwich.','Told the self-checkout it was adopted.','Gave the mannequins a lunch break.'];
  const machine=2;
  root.innerHTML='<p class="eyebrow">Sample round · Prewritten answers</p><h2>What got you fired from the supermarket?</h2><p>Pick the answer playing the AI. All three were written in advance for this demo.</p>'+answers.map((text,i)=>button('demo'+i,text,true)).join('')+'<p id="demo-result" role="status"></p>'+button('back','Back to home',true);
  for(const [i,answer] of answers.entries()) on('demo'+i,()=>{
    document.querySelector('#demo-result').textContent=(i===machine?'You caught it! ':'The AI got away. ')+'The sample AI answer was “'+answers[machine]+'”';
-   if(i!==machine) document.querySelector('#demo-result').insertAdjacentHTML('afterend',robotVictory(i===0?'00000000':'00000001',['Disco Otter 1']));
+   document.querySelector('#demo-result').insertAdjacentHTML('afterend',i===machine?splash(true):robotVictory(i===0?'00000000':'00000001',['Disco Otter 1']));
    answers.forEach((_,j)=>{document.querySelector('#demo'+j).onclick=null;document.querySelector('#demo'+j).hidden=true});
  });
  on('back',home);
@@ -69,9 +78,10 @@ async function generate(){
 }
 function render(){
  const s=state,phase=s.phase;
+ root.dataset.phase=phase;
  const meta='<p class="eyebrow">'+escape(s.alias)+' · '+(s.host?'Host':'Guest')+'</p>';
  if(phase==='lobby'){
- root.innerHTML=meta+'<h2>Gather your suspects.</h2><section class="card"><p>Scan to join or enter the room code</p><strong class="code">'+escape(s.code)+'</strong><img id="qr" width="168" height="168" alt="Scan to join this room">'+button('copy','Copy invite link',true)+'</section><h3>In the room · '+s.players.length+'</h3><ul>'+s.players.map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>'+(s.host?button('start','Start round'):'<p>Waiting for the host to start.</p>');
+ root.innerHTML=meta+'<h2>Gather your suspects.</h2><section class="card"><p>Scan to join or enter the room code</p><strong class="code">'+escape(s.code)+'</strong><img id="qr" width="168" height="168" alt="Scan to join this room">'+button('copy','Copy invite link',true)+'</section><h3>In the room · '+s.players.length+'</h3><ul class="suspects">'+s.players.map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>'+(s.host?button('start','Start round'):'<p>Waiting for the host to start.</p>');
  const qr=document.querySelector('#qr');QRCode.toDataURL(url.href,{width:252,margin:4}).then(src=>qr.src=src);
  root.insertAdjacentHTML('beforeend',button('packs','Prompt packs',true));
  on('packs',()=>openPacks(db,state));
@@ -91,7 +101,7 @@ function render(){
  const revealed=phase==='reveal';
  const ai=s.options.find(x=>x.ai);
  const caught=revealed&&ai.votes>Math.max(...s.options.filter(x=>!x.ai).map(x=>x.votes));
- root.innerHTML=meta+'<p class="eyebrow">'+(revealed?'The reveal':'Private ballot')+'</p><h2>'+(revealed?(caught?'You caught the AI!':'The AI got away.'):'Which answer is AI?')+'</h2>'+(revealed&&!caught?robotVictory(s.id,s.players):'')+'<p>'+escape(s.prompt)+'</p>'+s.options.map((o,i)=>'<button class="answer" id="opt'+i+'" aria-pressed="'+(o.id===selection)+'" '+(revealed||s.voted?'disabled':'')+'><strong>'+String.fromCharCode(65+i)+(revealed?' · '+(o.ai?'AI':'Human')+' · '+o.votes+' vote'+(o.votes===1?'':'s'):'')+'</strong>'+escape(o.body)+'</button>').join('')+(revealed?'<p>The humans win when the AI gets the most votes outright. A tie lets it escape.</p><a href="/">Back to home</a>': '<p>'+s.ballots+' of '+s.players.length+' votes locked in.</p>'+(s.voted?'<p>Your vote is private until the reveal.</p>':button('vote','Lock in my vote'))+(s.host?button('reveal','Reveal',true):''));
+ root.innerHTML=meta+'<p class="eyebrow">'+(revealed?'The reveal':'Private ballot')+'</p><h2>'+(revealed?(caught?'You caught the AI!':'The AI got away.'):'Which answer is AI?')+'</h2>'+(revealed?(s.guessedRight||caught?splash(s.guessedRight):'')+(!caught?robotVictory(s.id,s.players):''):'')+'<p>'+escape(s.prompt)+'</p>'+s.options.map((o,i)=>'<button class="answer" id="opt'+i+'" aria-pressed="'+(o.id===selection)+'" '+(revealed||s.voted?'disabled':'')+'><strong>'+String.fromCharCode(65+i)+(revealed?' · '+(o.ai?'AI':'Human')+' · '+o.votes+' vote'+(o.votes===1?'':'s'):'')+'</strong>'+escape(o.body)+'</button>').join('')+(revealed?'<p>The humans win when the AI gets the most votes outright. A tie lets it escape.</p><a href="/">Back to home</a>': '<p>'+s.ballots+' of '+s.players.length+' votes locked in.</p>'+(s.voted?'<p>Your vote is private until the reveal.</p>':button('vote','Lock in my vote'))+(s.host?button('reveal','Reveal',true):''));
  if(!revealed){s.options.forEach((o,i)=>on('opt'+i,()=>{selection=o.id;render()}));on('vote',()=>act('vote',selection));if(!s.voted)document.querySelector('#vote').disabled=!selection;
  if(s.host){document.querySelector('#reveal').disabled=s.ballots!==s.players.length;on('reveal',()=>act('reveal'))}}
 }
