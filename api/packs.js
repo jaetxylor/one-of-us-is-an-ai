@@ -9,7 +9,7 @@ export default async function packs(req,res){
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST')return res.status(405).end();
  const {action,wallet,pack,code}=req.body||{};
- if(!/^[a-f0-9]{64}$/.test(wallet||'') || (action!=='list' && action!=='import' && !/^[A-F0-9]{8}$/.test(code||'')) ||
+ if(!/^[a-f0-9]{64}$/.test(wallet||'') || ((action==='select'||code) && !/^[A-F0-9]{8}$/.test(code||'')) ||
     !['list','buy','select','import'].includes(action) || (action==='buy'||(action==='select'&&pack!==null))&&!Object.hasOwn(catalog,pack))return res.status(400).end();
  const key=process.env.STRIPE_GAME_TEST_KEY;
  if(!/^(sk|rk|rkcs)_test_/.test(key||''))return res.status(503).json({error:'Test checkout is unavailable.'});
@@ -66,11 +66,11 @@ export default async function packs(req,res){
   if(action==='buy'&&!owned.includes(pack)){
    const current=pending.get(pack);
    if(current?.status==='open')return res.json({url:current.url});
-   const target=origin+'/?room='+code;
+   const target=code?origin+'/?room='+code+'&packs=1':origin+'/?shop=1';
    const session=await stripe('',{mode:'payment','allowed_payment_method_types[0]':'card',
     'line_items[0][quantity]':'1','line_items[0][price_data][currency]':'sgd',
     'line_items[0][price_data][unit_amount]':'299','line_items[0][price_data][product_data][name]':catalog[pack]+' prompt pack',
-    'metadata[wallet]':primary,'metadata[pack]':pack,success_url:target+'&packs=1',cancel_url:target+'&packs=1'},
+    'metadata[wallet]':primary,'metadata[pack]':pack,success_url:target,cancel_url:target},
     hash([primary,pack,current?.id||'first'].join(':')));
    const state=await rpc('pending',{pack_id:pack,checkout:session.id,previous:current?.id||null});
    if(!state.receipts.some(r=>r.pack===pack&&r.session===session.id))return res.status(409).json({error:'Reopen the pack shop to continue.'});
