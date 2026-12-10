@@ -12,6 +12,7 @@ test('two guests complete one private round, including repeated actions', async 
  $$ select current_setting('test.uid',true)::uuid $$; create publication supabase_realtime;`);
  await db.exec(await readFile(new URL('../supabase/migrations/001_round.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/002_packs.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/003_accounts.sql',import.meta.url),'utf8'));
  const prompts=(await db.query("select prompt from game.pack_prompts where pack='coder'")).rows.map(r=>r.prompt);
  const host=randomUUID(),guest=randomUUID(),outside=randomUUID();
  const as=async(user,role='authenticated')=>{
@@ -31,6 +32,8 @@ test('two guests complete one private round, including repeated actions', async 
  await as(host,'service_role');
  await receipt('pending',host,'test_session');
  await assert.rejects(receipt('select'));
+ const linked=async(id)=>(await db.query('select * from public.account_libraries($1,$2)',[id,'a'.repeat(64)])).rows;
+ assert.equal((await linked(host)).length,1);assert.equal((await linked(guest)).length,0);
  await receipt('paid',host,'test_session');await receipt('paid',host,'test_session');
  await assert.rejects(receipt('select',guest));
  await receipt('select');
@@ -46,6 +49,7 @@ test('two guests complete one private round, including repeated actions', async 
  const pick=ballot.options[0].id;await act('vote',pick);await act('vote',pick);await assert.rejects(act('reveal'));
  await as(guest);await act('vote',pick);await assert.rejects(act('reveal'));
  await as(host);const result=await act('reveal');
+ assert.equal(result.guessedRight,result.options.find(x=>x.id===pick).ai);assert.equal('guessedRight' in ballot,false);
  assert.equal(result.options.filter(x=>x.ai).length,1);
  assert.equal(result.options.find(x=>x.id===pick).votes,2);
  await as(guest);assert.deepEqual((await act('read')).options,result.options);
