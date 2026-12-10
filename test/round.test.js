@@ -11,6 +11,8 @@ test('two guests complete one private round, including repeated actions', async 
  create schema auth; create function auth.uid() returns uuid language sql stable as
  $$ select current_setting('test.uid',true)::uuid $$; create publication supabase_realtime;`);
  await db.exec(await readFile(new URL('../supabase/migrations/001_round.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/002_packs.sql',import.meta.url),'utf8'));
+ const prompts=(await db.query("select prompt from game.pack_prompts where pack='coder'")).rows.map(r=>r.prompt);
  const host=randomUUID(),guest=randomUUID(),outside=randomUUID();
  const as=async(user,role='authenticated')=>{
    await db.exec('reset role');
@@ -24,7 +26,15 @@ test('two guests complete one private round, including repeated actions', async 
  await as(guest);await act('join'); await assert.rejects(act('start'));
  await as(outside);await assert.rejects(act('read'));
  assert.equal((await db.query('select * from public.game_rooms')).rows.length,0);
- await as(host);await act('start');await act('answer','I ate the receipt.');await act('answer','I ate the receipt.');
+ const receipt=(op,actor=host,checkout=null)=>db.query('select public.pack_wallet($1,$2,$3,$4,null,$5,$6) as wallet',[op,'a'.repeat(64),'coder',checkout,code,actor]);
+ await assert.rejects(receipt('paid',outside,'test_session'));
+ await as(host,'service_role');
+ await receipt('pending',host,'test_session');
+ await assert.rejects(receipt('select'));
+ await receipt('paid',host,'test_session');await receipt('paid',host,'test_session');
+ await assert.rejects(receipt('select',guest));
+ await receipt('select');
+ await as(host);assert.ok(prompts.includes((await act('start')).prompt));await act('answer','I ate the receipt.');await act('answer','I ate the receipt.');
  await as(guest);await act('answer','It was the pigeon.');await assert.rejects(act('answer','Second answer'));
  await assert.rejects(db.query('select * from game.answers'));
  const generate=async(token=null,body=null)=>(await db.query('select public.game_generation($1,$2,$3,$4) as result',[code,host,token,body])).rows[0].result;
