@@ -1,10 +1,10 @@
-import {libraryRequest} from './packs.js';
+import {buyerCode,forgetImportedGuestCode,libraryRequest} from './packs.js';
 const names={singapore:'Singapore',coder:'Coder',office:'Office Edition'};
 const signedIn=u=>Boolean(u?.email_confirmed_at&&u.email);
 
 export async function openAccount(db,inRoom,update){
  if(document.querySelector('#account-sheet'))return;
- const sheet=document.createElement('dialog');sheet.id='account-sheet';sheet.className='card';
+ const sheet=document.createElement('dialog');sheet.id='account-sheet';sheet.setAttribute('aria-label','Player account');sheet.className='card';
  sheet.innerHTML='<button class="secondary close-sheet" aria-label="Close account">Close</button><section></section><p role="status"></p>';
  document.body.append(sheet);sheet.showModal();sheet.onclose=()=>sheet.remove();
  sheet.querySelector('button').onclick=()=>sheet.close();
@@ -25,9 +25,9 @@ export async function openAccount(db,inRoom,update){
    panel.querySelector('.library').replaceChildren(...(result.owned.length?result.owned.map(k=>names[k]):['No packs yet. Find them in the room lobby.']).map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
   }
   panel.querySelector('form').onsubmit=e=>{e.preventDefault();run(async()=>{
-   show(await libraryRequest(db,'import',panel.querySelector('[name=code]').value.trim()));panel.querySelector('form').reset();status.textContent='Packs saved to your account.';
+   const code=panel.querySelector('[name=code]').value.trim();show(await libraryRequest(db,'import',code));forgetImportedGuestCode(code);panel.querySelector('form').reset();status.textContent='Packs saved to your account.';
   })};
-  if(saveGuest){try{show(await libraryRequest(db,'import'));return}catch(e){if(e.status!==404)throw e}}
+  if(saveGuest){try{const code=buyerCode();show(await libraryRequest(db,'import',code));forgetImportedGuestCode(code);return}catch(e){if(e.status!==404)throw e}}
   show(await libraryRequest(db));
  }
  function authForm(mode){
