@@ -12,6 +12,9 @@ export function buyerCode(){
  localStorage.setItem(storage,code);
  return code;
 }
+export function forgetImportedGuestCode(code){
+ if(localStorage.getItem(storage)===code)localStorage.removeItem(storage);
+}
 export async function libraryRequest(db,action='list',wallet=buyerCode()){
  const {data:{session}}=await db.auth.getSession();
  const result=await fetch('/api/packs',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,wallet})});
@@ -22,7 +25,7 @@ export async function openPacks(db,room){
  if(document.querySelector('#pack-shop'))return;
  const {data:{session:active}}=await db.auth.getSession();
  const signedIn=Boolean(active?.user.email_confirmed_at&&active.user.email);
- const dialog=document.createElement('dialog');dialog.id='pack-shop';dialog.className='card';
+ const dialog=document.createElement('dialog');dialog.id='pack-shop';dialog.setAttribute('aria-label','Prompt packs');dialog.className='card';
  dialog.innerHTML='<button class="secondary" data-close>Close</button><h2>Prompt packs</h2><p>Stripe sandbox · S$2.99 per pack, once. Each includes six prompts for rooms you host. Use a test card.</p><fieldset data-actions><section data-list>Loading packs…</section><details><summary>Restore purchases on another device</summary><p>Keep your private restore code somewhere safe. Anyone with it can use your packs.</p><button data-copy class="secondary">Copy my restore code</button><label>Restore from a saved code<input data-code type="password" autocomplete="off"></label><button data-restore class="secondary">Restore packs</button></details></fieldset><p role="status" data-message></p>';
  if(signedIn){
   dialog.querySelector('details').remove();
