@@ -35,8 +35,7 @@ export async function openAccount(db,inRoom,update){
   panel.innerHTML='<h2>'+ (create?'Create account':'Welcome back')+'</h2><p>Save prompt packs and use them on any device.</p><form><fieldset><label>Username<input name="handle" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required></label><label>Password<input name="password" type="password" autocomplete="'+(create?'new-password':'current-password')+'" minlength="'+(create?10:1)+'" maxlength="128" required></label>'+(create?'<small>Use at least 10 characters. Save your login in your password manager.</small>':'')+'<button>'+(create?'Create account':'Sign in')+'</button></fieldset></form>';
   if(!inRoom){const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=create?'Already registered? Sign in':'Create a new account';toggle.onclick=()=>{if(!busy){status.textContent='';authForm(create?'login':'create')}};panel.append(toggle)}
   else panel.insertAdjacentHTML('beforeend','<small>You can sign in to an existing account from home after this round.</small>');
-  panel.querySelector('form').onsubmit=e=>{e.preventDefault();run(async()=>{
-   const values=new FormData(e.target);
+  panel.querySelector('form').onsubmit=e=>{e.preventDefault();const values=new FormData(e.target);run(async()=>{
    const handle=values.get('handle').trim().toLowerCase(),password=values.get('password');
    if(create){
     let {data:{session}}=await db.auth.getSession();
