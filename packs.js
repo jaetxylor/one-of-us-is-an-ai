@@ -1,0 +1,61 @@
+const packs={
+ singapore:['Singapore','Hawker centres, MRT announcements and HDB group chats.'],
+ coder:['Coder','Rubber-duck debugging, mysterious builds and live-demo disasters.'],
+ office:['Office Edition','Pantry politics, calendar invites and printers with demands.']
+};
+const storage='robot-pack-restore-v1';
+function buyerCode(){
+ const saved=localStorage.getItem(storage);
+ if(saved && /^[a-f0-9]{64}$/.test(saved))return saved;
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ const code=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+ localStorage.setItem(storage,code);
+ return code;
+}
+export async function openPacks(db,room){
+ if(document.querySelector('#pack-shop'))return;
+ const dialog=document.createElement('dialog');dialog.id='pack-shop';dialog.className='card';
+ dialog.innerHTML='<button class="secondary" data-close>Close</button><h2>Prompt packs</h2><p>Stripe sandbox · S$2.99 per pack, once. Each includes six prompts for rooms you host. Use a test card.</p><section data-list>Loading packs…</section><details><summary>Restore purchases on another device</summary><p>Keep your private restore code somewhere safe. Anyone with it can use your packs.</p><button data-copy class="secondary">Copy my restore code</button><label>Restore from a saved code<input data-code type="password" autocomplete="off"></label><button data-restore class="secondary">Restore packs</button></details><p role="status" data-message></p>';
+ document.body.append(dialog);dialog.showModal();
+ const find=s=>dialog.querySelector(s),message=find('[data-message]');
+ dialog.onclose=()=>dialog.remove();find('[data-close]').onclick=()=>dialog.close();
+ let busy=false;
+ async function run(task){
+  if(busy)return;busy=true;message.textContent='';
+  try{await task()}catch(e){message.textContent=e.message||'Try again.'}finally{busy=false}
+ }
+ async function request(action,pack=null,wallet=buyerCode()){
+  const {data:{session}}=await db.auth.getSession();
+  const result=await fetch('/api/packs',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,pack,wallet,code:room.code})});
+  if(!result.ok)throw Error('Pack shop unavailable. Close and reopen it to retry.');
+  return result.json();
+ }
+ function display(state){
+  const list=find('[data-list]');list.replaceChildren();
+  for(const [id,[title,description]] of Object.entries({classic:['Classic','The original free prompts.'],...packs})){
+   const owned=id==='classic'||state.owned.includes(id);
+   const selected=(state.selected||'classic')===id;
+   const article=document.createElement('article');
+   article.innerHTML='<h3></h3><p></p><button></button>';
+   article.querySelector('h3').textContent=title;article.querySelector('p').textContent=description;
+   const button=article.querySelector('button');
+   button.textContent=owned?(room.host?(selected?'Selected':'Use '+title):'Owned'):'Test purchase · S$2.99';
+   button.disabled=owned&&(selected||!room.host);
+   button.onclick=()=>run(async()=>{
+    if(!owned){const result=await request('buy',id);if(result.url){location.assign(result.url);return}display(result);return}
+    display(await request('select',id==='classic'?null:id));message.textContent=title+' selected for this room.';
+   });
+   list.append(article);
+  }
+ }
+ find('[data-copy]').onclick=()=>run(async()=>{await navigator.clipboard.writeText(buyerCode());message.textContent='Private restore code copied.'});
+ find('[data-restore]').onclick=()=>run(async()=>{
+  const code=find('[data-code]').value.trim();
+  if(!/^[a-f0-9]{64}$/.test(code))throw Error('Enter the full private restore code.');
+  const state=await request('list',null,code);
+  if(!state.owned.length)throw Error('No purchased packs were found for this code.');
+  if(code!==buyerCode()&&(await request('list')).owned.length && !window.confirm('Switch pack libraries? Save your current restore code first.'))return;
+  localStorage.setItem(storage,code);find('[data-code]').value='';display(state);message.textContent='Packs restored.';
+ });
+ await run(async()=>display(await request('list')));
+}
