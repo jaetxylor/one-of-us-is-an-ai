@@ -21,7 +21,7 @@ export default async function generate(req,res) {
     const response=await fetch('https://api.openai.com/v1/responses',{
       method:'POST', signal:AbortSignal.timeout(25000),
       headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model:'gpt-4.1-mini',store:false,max_output_tokens:64,
+      body:JSON.stringify({model:'gpt-6-luna',reasoning:{effort:'none'},store:false,max_output_tokens:64,
         instructions:'You are playing a family-friendly party game. Give one casual, funny answer under 140 characters. Use only the answer, without quotes, labels, or explaining the joke.',
         input:claim.prompt})
     });
